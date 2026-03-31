@@ -19,7 +19,7 @@
     <div class="alert-success" th:if="${param.submitted}">Your feedback has been submitted.</div>
     <div class="alert-error" th:if="${rateLimitError}" th:text="${rateLimitError}"></div>
 
-    <div th:if="${!param.submitted and !adminError}">
+    <div th:if="${param.submitted == null and adminError != true}">
 
         <form th:action="@{/feedback}" th:object="${feedbackForm}" method="post">
 
@@ -56,16 +56,16 @@
 
     </div>
 
-    <div class="text-center" th:if="${adminError}">
+    <div class="text-center" th:if="${adminError == true}">
         <a th:href="@{/admin}">Back to Admin Dashboard</a>
     </div>
 
-    <div class="text-center" th:if="${param.submitted}">
-        <a th:href="@{/home}" th:if="${!isGuest}">Back to Home</a>
-        <span th:if="${isGuest}">
-            <a th:href="@{/login}">Login</a> &nbsp;·&nbsp; <a th:href="@{/register}">Register</a>
-        </span>
-    </div>
+    <div class="text-center" th:if="${param.submitted != null}">
+    <a th:href="@{/home}" th:if="${isGuest != true}">Back to Home</a>
+    <span th:if="${isGuest == true}">
+        <a th:href="@{/login}">Go to Login</a> &nbsp;·&nbsp; <a th:href="@{/register}">Register</a>
+    </span>
+</div>
 
 </div>
 

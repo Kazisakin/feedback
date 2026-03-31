@@ -35,62 +35,69 @@ public class FeedbackController {
         return "ADMIN".equals(userService.getUserByUsername(principal.getName()).getRole());
     }
 
+   
+
     @GetMapping
-    public String feedbackPage(Model model, Principal principal) {
-        if (isAdmin(principal)) {
-            model.addAttribute("adminError", true);
-            return "feedback";
-        }
-        model.addAttribute("feedbackForm", new FeedbackForm());
-        model.addAttribute("isGuest", principal == null);
+public String feedbackPage(Model model, Principal principal) {
+    boolean admin = isAdmin(principal);
+
+    model.addAttribute("adminError", admin);
+    model.addAttribute("feedbackForm", new FeedbackForm());
+    model.addAttribute("isGuest", principal == null);
+
+    return "feedback";
+}
+
+
+
+
+    @PostMapping
+public String submitFeedback(
+        @Valid @ModelAttribute("feedbackForm") FeedbackForm form,
+        BindingResult result,
+        Principal principal,
+        HttpServletRequest request,
+        Model model) {
+
+    boolean admin = isAdmin(principal);
+    boolean isGuest = (principal == null);
+
+    model.addAttribute("adminError", admin);
+    model.addAttribute("isGuest", isGuest);
+
+    if (admin) {
         return "feedback";
     }
 
-    @PostMapping
-    public String submitFeedback(
-            @Valid @ModelAttribute("feedbackForm") FeedbackForm form,
-            BindingResult result,
-            Principal principal,
-            HttpServletRequest request,
-            Model model) {
+    if (isGuest) {
+        String ip = request.getRemoteAddr();
 
-        if (isAdmin(principal)) {
-            model.addAttribute("adminError", true);
+        if (!guestRateLimitService.isAllowed(ip)) {
+            model.addAttribute("rateLimitError",
+                    "You have reached the maximum of 3 submissions per hour. Please try again later.");
             return "feedback";
         }
 
-        boolean isGuest = (principal == null);
-
-        if (isGuest) {
-            String ip = request.getRemoteAddr();
-
-            if (!guestRateLimitService.isAllowed(ip)) {
-                model.addAttribute("rateLimitError", "You have reached the maximum of 3 submissions per hour. Please try again later.");
-                model.addAttribute("isGuest", true);
-                return "feedback";
-            }
-
-            if (form.getName() == null || form.getName().isBlank()) {
-                result.rejectValue("name", "required", "Name is required.");
-            }
-
-            if (form.getEmail() == null || form.getEmail().isBlank()) {
-                result.rejectValue("email", "required", "Email is required.");
-            }
+        if (form.getName() == null || form.getName().isBlank()) {
+            result.rejectValue("name", "required", "Name is required.");
         }
 
-        if (result.hasErrors()) {
-            model.addAttribute("isGuest", isGuest);
-            return "feedback";
+        if (form.getEmail() == null || form.getEmail().isBlank()) {
+            result.rejectValue("email", "required", "Email is required.");
         }
-
-        if (isGuest) {
-            guestRateLimitService.recordSubmission(request.getRemoteAddr());
-            feedbackService.saveFeedbackForGuest(form);
-        } else {
-            feedbackService.saveFeedbackForUser(form, principal.getName());
-        }
-
-        return "redirect:/feedback?submitted";
     }
+
+    if (result.hasErrors()) {
+        return "feedback";
+    }
+
+    if (isGuest) {
+        guestRateLimitService.recordSubmission(request.getRemoteAddr());
+        feedbackService.saveFeedbackForGuest(form);
+    } else {
+        feedbackService.saveFeedbackForUser(form, principal.getName());
+    }
+
+    return "redirect:/feedback?submitted";
+}
 }
